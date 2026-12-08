@@ -1,8 +1,8 @@
+
 package com.example.ternakku.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.ternakku.data.model.Hewan
 import com.example.ternakku.data.model.HewanRequest
 import com.example.ternakku.data.repository.TernakRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 data class HewanUiState(
     val isLoading: Boolean = false,
-    val hewanList: List<Hewan> = emptyList(),
+    val hewanList: List<com.example.ternakku.data.model.Hewan> = emptyList(),
     val message: String = "",
     val isSuccess: Boolean = false
 )
@@ -26,10 +26,7 @@ class HewanViewModel(
 
     fun getAllHewan(token: String) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                message = ""
-            )
+            _uiState.value = _uiState.value.copy(isLoading = true)
 
             try {
                 val response = repository.getAllHewan(token)
@@ -37,16 +34,16 @@ class HewanViewModel(
                 if (response.isSuccessful) {
                     val result = response.body()
 
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
+                    _uiState.value = HewanUiState(
                         hewanList = result?.data ?: emptyList(),
                         message = result?.message ?: "Data berhasil diambil",
-                        isSuccess = result?.success == true
+                        isSuccess = true
                     )
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        message = "Gagal mengambil data hewan"
+                        message = response.errorBody()?.string()
+                            ?: "Gagal mengambil data"
                     )
                 }
             } catch (e: Exception) {
@@ -60,24 +57,24 @@ class HewanViewModel(
 
     fun createHewan(token: String, hewan: HewanRequest) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                message = ""
-            )
+            _uiState.value = _uiState.value.copy(isLoading = true)
 
             try {
                 val response = repository.createHewan(token, hewan)
 
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    message = response.body()?.message
-                        ?: if (response.isSuccessful) "Data berhasil ditambahkan"
-                        else "Gagal menambahkan data",
-                    isSuccess = response.isSuccessful
-                )
-
                 if (response.isSuccessful) {
                     getAllHewan(token)
+                    _uiState.value = _uiState.value.copy(
+                        message = response.body()?.message ?: "Data berhasil ditambahkan",
+                        isSuccess = true
+                    )
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        message = response.errorBody()?.string()
+                            ?: "Gagal menambahkan data",
+                        isSuccess = false
+                    )
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
@@ -91,24 +88,24 @@ class HewanViewModel(
 
     fun updateHewan(token: String, id: Int, hewan: HewanRequest) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                message = ""
-            )
+            _uiState.value = _uiState.value.copy(isLoading = true)
 
             try {
                 val response = repository.updateHewan(token, id, hewan)
 
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    message = response.body()?.message
-                        ?: if (response.isSuccessful) "Data berhasil diubah"
-                        else "Gagal mengubah data",
-                    isSuccess = response.isSuccessful
-                )
-
                 if (response.isSuccessful) {
                     getAllHewan(token)
+                    _uiState.value = _uiState.value.copy(
+                        message = response.body()?.message ?: "Data berhasil diperbarui",
+                        isSuccess = true
+                    )
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        message = response.errorBody()?.string()
+                            ?: "Gagal memperbarui data",
+                        isSuccess = false
+                    )
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
@@ -122,24 +119,24 @@ class HewanViewModel(
 
     fun deleteHewan(token: String, id: Int) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                message = ""
-            )
+            _uiState.value = _uiState.value.copy(isLoading = true)
 
             try {
                 val response = repository.deleteHewan(token, id)
 
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    message = response.body()?.message
-                        ?: if (response.isSuccessful) "Data berhasil dihapus"
-                        else "Gagal menghapus data",
-                    isSuccess = response.isSuccessful
-                )
-
                 if (response.isSuccessful) {
                     getAllHewan(token)
+                    _uiState.value = _uiState.value.copy(
+                        message = response.body()?.message ?: "Data berhasil dihapus",
+                        isSuccess = true
+                    )
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        message = response.errorBody()?.string()
+                            ?: "Gagal menghapus data",
+                        isSuccess = false
+                    )
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
@@ -152,6 +149,9 @@ class HewanViewModel(
     }
 
     fun resetState() {
-        _uiState.value = HewanUiState()
+        _uiState.value = _uiState.value.copy(
+            message = "",
+            isSuccess = false
+        )
     }
 }
