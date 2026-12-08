@@ -1,3 +1,4 @@
+
 package com.example.ternakku.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -11,7 +12,7 @@ import kotlinx.coroutines.launch
 data class AuthUiState(
     val isLoading: Boolean = false,
     val message: String = "",
-    val token: String? = null,
+    val token: String = "",
     val isSuccess: Boolean = false
 )
 
@@ -22,25 +23,16 @@ class AuthViewModel(
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
-    fun register(
-        username: String,
-        email: String,
-        password: String
-    ) {
+    fun register(username: String, email: String, password: String) {
         viewModelScope.launch {
             _uiState.value = AuthUiState(isLoading = true)
 
             try {
-                val response = repository.register(
-                    username,
-                    email,
-                    password
-                )
+                val response = repository.register(username, email, password)
 
                 if (response.isSuccessful) {
                     _uiState.value = AuthUiState(
-                        message = response.body()?.message
-                            ?: "Registrasi berhasil",
+                        message = response.body()?.message ?: "Registrasi berhasil",
                         isSuccess = true
                     )
                 } else {
@@ -57,10 +49,7 @@ class AuthViewModel(
         }
     }
 
-    fun login(
-        email: String,
-        password: String
-    ) {
+    fun login(email: String, password: String) {
         viewModelScope.launch {
             _uiState.value = AuthUiState(isLoading = true)
 
@@ -70,11 +59,17 @@ class AuthViewModel(
                 if (response.isSuccessful) {
                     val result = response.body()
 
-                    _uiState.value = AuthUiState(
-                        message = result?.message ?: "Login berhasil",
-                        token = result?.token,
-                        isSuccess = result?.token != null
-                    )
+                    if (result != null) {
+                        _uiState.value = AuthUiState(
+                            message = result.message,
+                            token = result.token,
+                            isSuccess = true
+                        )
+                    } else {
+                        _uiState.value = AuthUiState(
+                            message = "Respons login kosong"
+                        )
+                    }
                 } else {
                     _uiState.value = AuthUiState(
                         message = response.errorBody()?.string()
