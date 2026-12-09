@@ -1,10 +1,12 @@
 
 package com.example.ternakku.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ternakku.data.model.HewanRequest
 import com.example.ternakku.data.repository.TernakRepository
+import com.google.gson.Gson
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,23 +62,37 @@ class HewanViewModel(
             _uiState.value = _uiState.value.copy(isLoading = true)
 
             try {
+                // Menampilkan JSON request di Logcat
+                Log.d(
+                    "TERNakKU_REQUEST",
+                    Gson().toJson(hewan)
+                )
+
                 val response = repository.createHewan(token, hewan)
 
                 if (response.isSuccessful) {
                     getAllHewan(token)
+
                     _uiState.value = _uiState.value.copy(
-                        message = response.body()?.message ?: "Data berhasil ditambahkan",
+                        message = response.body()?.message
+                            ?: "Data berhasil ditambahkan",
                         isSuccess = true
                     )
                 } else {
+                    val errorMessage = response.errorBody()?.string()
+                        ?: "Gagal menambahkan data"
+
+                    Log.e("TERNakKU_ERROR", errorMessage)
+
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        message = response.errorBody()?.string()
-                            ?: "Gagal menambahkan data",
+                        message = errorMessage,
                         isSuccess = false
                     )
                 }
             } catch (e: Exception) {
+                Log.e("TERNakKU_ERROR", "Create hewan gagal", e)
+
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     message = e.message ?: "Terjadi kesalahan",
@@ -95,8 +111,10 @@ class HewanViewModel(
 
                 if (response.isSuccessful) {
                     getAllHewan(token)
+
                     _uiState.value = _uiState.value.copy(
-                        message = response.body()?.message ?: "Data berhasil diperbarui",
+                        message = response.body()?.message
+                            ?: "Data berhasil diperbarui",
                         isSuccess = true
                     )
                 } else {
@@ -126,8 +144,10 @@ class HewanViewModel(
 
                 if (response.isSuccessful) {
                     getAllHewan(token)
+
                     _uiState.value = _uiState.value.copy(
-                        message = response.body()?.message ?: "Data berhasil dihapus",
+                        message = response.body()?.message
+                            ?: "Data berhasil dihapus",
                         isSuccess = true
                     )
                 } else {

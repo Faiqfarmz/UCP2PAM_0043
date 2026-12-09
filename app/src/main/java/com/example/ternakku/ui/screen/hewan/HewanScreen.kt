@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.ternakku.data.model.HewanRequest
 import com.example.ternakku.viewmodel.HewanViewModel
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 @Composable
 fun TambahHewanScreen(
@@ -63,7 +65,7 @@ fun TambahHewanScreen(
         OutlinedTextField(
             value = tanggalLahir,
             onValueChange = { tanggalLahir = it },
-            label = { Text("Tanggal Lahir (YYYY-MM-DD)") },
+            label = { Text("Tanggal Lahir (DD-MM-YYYY)") },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -89,12 +91,35 @@ fun TambahHewanScreen(
 
         Button(
             onClick = {
+                val tanggalFormat = try {
+                    if (tanggalLahir.isBlank()) {
+                        null
+                    } else {
+                        val inputFormat = SimpleDateFormat(
+                            "dd-MM-yyyy",
+                            Locale.getDefault()
+                        ).apply {
+                            isLenient = false
+                        }
+
+                        val outputFormat = SimpleDateFormat(
+                            "yyyy-MM-dd",
+                            Locale.US
+                        )
+
+                        val parsedDate = inputFormat.parse(tanggalLahir.trim())
+                        parsedDate?.let { outputFormat.format(it) }
+                    }
+                } catch (e: Exception) {
+                    null
+                }
+
                 viewModel.createHewan(
                     token,
                     HewanRequest(
                         nama = nama.trim(),
                         jenis = jenis.trim(),
-                        tanggalLahir = tanggalLahir.trim().ifBlank { null },
+                        tanggalLahir = tanggalFormat,
                         harga = harga.toIntOrNull() ?: 0,
                         status = status.trim()
                     )
